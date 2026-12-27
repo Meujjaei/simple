@@ -99,13 +99,13 @@
       { id: 'flow', name: 'Flow', letter: 'F', color: '#378ADD', unit: '크레딧', remaining: 8829,
         resetAt: kst('2027-01-14T18:58:00'), asOf: kst('2026-12-21T12:00:00'),
         loginURL: 'https://labs.google/fx/tools/flow' },
-      { id: 'flowmusic', name: 'Flow Music', letter: 'M', color: '#1D9E75', unit: '크레딧', remaining: 30555,
+      { id: 'flowmusic', name: 'Flow Music', letter: 'M', color: '#1D9E75', unit: '크레딧', remaining: 30555, loginURL: 'https://www.flowmusic.app/',
         asOf: kst('2026-12-15T12:00:00') },
       { id: 'vega', name: 'Gemini', letter: 'G', color: '#534AB7', unit: '%', note: '로그인 필요',
         auto: true, useItUp: false, loginURL: 'https://gemini.google.com/usage' },
       { id: 'chatgpt', name: 'ChatGPT', letter: 'G', color: '#10A37F', unit: '%', note: '로그인 필요',
         auto: true, useItUp: false, loginURL: 'https://chatgpt.com/' },
-      { id: 'higgsfield', name: 'Higgsfield', letter: 'H', color: '#639922', unit: '크레딧', remaining: 0.2,
+      { id: 'higgsfield', name: 'Higgsfield', letter: 'H', color: '#639922', unit: '크레딧', remaining: 0.2, loginURL: 'https://higgsfield.ai/',
         asOf: kst('2026-12-23T19:05:00'), note: '무료' },
     ].map((s) => Object.assign({}, base, s));
   }

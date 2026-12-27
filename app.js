@@ -87,7 +87,7 @@
     else h += '<div class="note">무엇에 썼는지는 아직 읽지 못해요. 자동 읽기가 연결되면 여기에 나와요.</div>';
     if (bridge) {
       // 로그인 버튼은 로그인이 필요할 때만. 이미 잘 읽히면 그 서비스로 가는 바로가기만 보여 준다
-      const needLogin = s.remaining == null || s.note === '로그인 필요';
+      const needLogin = s.remaining == null || s.note === '로그인 필요' || !s.auto; // 손으로 적은 숫자인 서비스도 로그인해 두면 자동 읽기로 바꿀 수 있다
       if (s.loginURL && needLogin) h += `<button class="btn" data-act="login" data-id="${s.id}">${esc(s.name)} 로그인 창 열기</button>`;
       else if (s.loginURL) h += `<button class="btn soft" data-act="link" data-url="${esc(s.loginURL)}">${esc(s.name)} 열기 ↗</button>`;
       if (!s.auto) h += `<div class="edit">남은 양 <input data-f="rem" value="${s.remaining ?? ''}"> 전체 <input data-f="total" value="${s.total ?? ''}"> <button data-act="save" data-id="${s.id}">저장</button></div>`;
@@ -98,7 +98,7 @@
   function prices() {
     const fx = state.fx && state.fx.krw > 0 ? state.fx : null;
     const won = (r) => (fx && r.usd && r.usd.length ? '약 ' + r.usd.map((u) => (Math.round(u * fx.krw / 100) * 100).toLocaleString('ko-KR')).join(' · ') + '원' + (/부터/.test(r.price) ? '부터' : '') : '');
-    let h = `<div class="hint">미국 달러 · 월 결제 · 세금 별도 · ${+P.asOf.slice(5, 7)}/${+P.asOf.slice(8, 10)} 검색 기준. <span style="color:#b45309">확인 필요</span>는 출처마다 값이 달랐던 칸이에요.${fx ? `<br>원화는 환율 <b>1달러 = ${Math.round(fx.krw).toLocaleString('ko-KR')}원</b>(${C.shortDate(fx.asOf, Date.now())} 기준 · <a data-act="link" data-url="https://www.exchangerate-api.com">Rates By Exchange Rate API</a>)으로 바꾼 값이에요. 실제 결제 금액은 세금 · 카드 수수료 · 한국 판매가에 따라 달라요.` : ''}</div>`;
+    let h = `<div class="hint">월 결제 · 세금 별도 · ${+P.asOf.slice(5, 7)}/${+P.asOf.slice(8, 10)} 공식 가격 페이지 기준. 원으로 적힌 값은 한국 공식 가격이에요. <span style="color:#b45309">확인 필요</span>는 공식 페이지에서 값을 확인하지 못한 칸이에요.${fx ? `<br>달러 값 옆 초록 글자는 환율 <b>1달러 = ${Math.round(fx.krw).toLocaleString('ko-KR')}원</b>(${C.shortDate(fx.asOf, Date.now())} 기준 · <a data-act="link" data-url="https://www.exchangerate-api.com">Rates By Exchange Rate API</a>)으로 바꾼 값이라, 실제 결제 금액은 세금 · 카드 수수료에 따라 달라요.` : ''} 할인 행사 값은 넣지 않았어요.</div>`;
     for (const g of P.groups) {
       h += `<div class="card glass"><div class="top">${ico(g)}<b>${esc(g.name)}</b><button class="go" data-act="link" data-url="${esc(g.url)}">공식 가격표 ↗</button></div>`;
       h += g.rows.map((r) => `<div class="pr"><b>${esc(r.plan)}</b><span>${esc(r.price)}${won(r) ? ` <u class="won">${won(r)}</u>` : ''}${r.q ? ' <span class="q">확인 필요</span>' : ''}</span>${r.memo ? `<i>${esc(r.memo)}</i>` : ''}</div>`).join('');
