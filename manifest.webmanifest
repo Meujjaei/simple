@@ -1,0 +1,8 @@
+{
+  "name": "심플",
+  "short_name": "심플",
+  "display": "standalone",
+  "background_color": "#eef3f8",
+  "theme_color": "#eef3f8",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
+}
