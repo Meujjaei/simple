@@ -41,6 +41,17 @@
     const days = (e - now) / DAY;
     return days > 0 ? s.remaining / Math.max(days, 1) : null;
   }
+  // 지금까지 쓴 속도가 이어지면 마감 때 못 쓰고 남을 양(예상). 근거가 부족하면 null — 숫자를 지어내지 않는다.
+  // 조건: 전체 · 남은 양 · 기간 시작 · 마감을 모두 알고, 기간의 10%가 지났고, 숫자가 6시간 안에 읽은 것일 때만.
+  function leftover(s, now) {
+    const a = ms(s.periodStart), e = ms(s.resetAt);
+    if (!s.useItUp || s.total == null || s.remaining == null || a == null || e == null || e <= a || now >= e) return null;
+    if ((now - a) / (e - a) < 0.1 || isStale(s, now)) return null;
+    const used = s.total - s.remaining;
+    if (used < 0) return null;
+    const left = s.remaining - (used / (now - a)) * (e - now);
+    return left > s.total * 0.03 ? left : null;
+  }
   function fmt(s, v) {
     if (s.unit === '%') return Math.round(v) + '%';
     const digits = v < 10 && v !== Math.round(v) ? 1 : 0;
@@ -109,5 +120,5 @@
         asOf: kst('2026-12-23T19:05:00'), note: '무료' },
     ].map((s) => Object.assign({}, base, s));
   }
-  return { remFrac, timeLeftFrac, behind, daysLeft, dday, perDay, fmt, isStale, summary, sorted, urgent, shortDate, seed, DAY };
+  return { remFrac, timeLeftFrac, behind, daysLeft, dday, perDay, leftover, fmt, isStale, summary, sorted, urgent, shortDate, seed, DAY };
 });

@@ -61,7 +61,8 @@
       return `<div class="alert glass"><div>${any ? '오늘은 급한 것이 없어요' : '아직 읽은 숫자가 없어요'}<small>${any ? '사라질 걱정 없이 쓰던 대로 쓰면 돼요' : '타일을 눌러 한 번 로그인해 주세요'}</small></div></div>`;
     }
     const p = C.perDay(u, now), d = C.daysLeft(u, now), stale = asOfText(u, now);
-    const sub = [C.fmt(u, u.remaining) + ' 남음', p != null ? `하루 ${C.fmt(u, p)}씩 쓰면 다 써요` : ''].filter(Boolean).join(' · ');
+    const lo = C.leftover(u, now);
+    const sub = [C.fmt(u, u.remaining) + ' 남음', lo != null ? `이 속도면 약 ${C.fmt(u, lo)} 사라질 듯(예상)` : p != null ? `하루 ${C.fmt(u, p)}씩 쓰면 다 써요` : ''].filter(Boolean).join(' · ');
     return `<button class="alert glass" data-act="open" data-id="${u.id}">${ico(u)}<div>${esc(u.name)} · <em>${d > 0 ? d + '일 안에' : '오늘 안에'} 써야 해요</em><small>${sub}</small></div>${stale ? `<time>${stale}</time>` : ''}</button>`;
   }
 
@@ -78,6 +79,8 @@
       const bits = [];
       if (f != null && s.unit !== '%') bits.push(`전체 ${C.fmt(s, s.total)} 중 ${Math.round(f * 100)}%`);
       if (hot && p != null) bits.push(`<em>하루 ${C.fmt(s, p)}씩</em> 쓰면 다 써요`);
+      const lo = C.leftover(s, now);
+      if (lo != null) bits.push(`지금 쓰는 속도면 <em>약 ${C.fmt(s, lo)}</em>이 못 쓰고 사라질 것 같아요(예상)`);
       if (bits.length) h += `<div class="say">${bits.join(' · ')}</div>`;
     }
     const notes = [s.extra, s.note, stale].filter(Boolean);
