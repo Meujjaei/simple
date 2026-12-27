@@ -115,8 +115,10 @@
   function news(now) {
     const n = state.news;
     if (!n || !n.items || !n.items.length) return `<div class="empty">${state.busy ? '뉴스를 불러오는 중이에요…' : '아직 뉴스를 불러오지 못했어요.<br>위의 ↻ 를 눌러 주세요.'}</div>`;
-    return `<div class="hint">구글 뉴스에서 모은 최신 AI 소식 · ${C.shortDate(n.at, now)} 기준 · 누르면 기사가 열려요</div>`
-      + n.items.map((x) => `<button class="news glass" data-act="link" data-url="${esc(x.link)}">${esc(x.title)}<small>${esc([x.source, ago(x.date, now)].filter(Boolean).join(' · '))}</small></button>`).join('');
+    const row = (x) => `<button class="news glass" data-act="link" data-url="${esc(x.link)}">${esc(x.title)}<small>${x.official ? '<b class="off">공식</b>' : ''}${esc([x.source, ago(x.date, now)].filter(Boolean).join(' · '))}</small></button>`;
+    const part = (kind, title) => { const l = n.items.filter((x) => (x.kind || 'press') === kind); return l.length ? `<div class="sec">${title}</div>` + l.map(row).join('') : ''; };
+    return `<div class="hint">${C.shortDate(n.at, now)} 기준 · 공식 발표를 먼저 보여 줘요 · 주가 · 광고성 기사는 뺐어요 · 누르면 원문이 열려요</div>`
+      + part('mine', '내가 쓰는 서비스 소식') + part('official', '빅테크 공식 발표') + part('press', '그 밖의 소식');
   }
 
   function render() {
