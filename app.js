@@ -102,9 +102,25 @@
     const fx = state.fx && state.fx.krw > 0 ? state.fx : null;
     const won = (r) => (fx && r.usd && r.usd.length ? '약 ' + r.usd.map((u) => (Math.round(u * fx.krw / 100) * 100).toLocaleString('ko-KR')).join(' · ') + '원' + (/부터/.test(r.price) ? '부터' : '') : '');
     let h = `<div class="hint">월 결제 · 세금 별도 · ${+P.asOf.slice(5, 7)}/${+P.asOf.slice(8, 10)} 공식 가격 페이지 기준. 원으로 적힌 값은 한국 공식 가격이에요. <span style="color:#b45309">확인 필요</span>는 공식 페이지에서 값을 확인하지 못한 칸이에요.${fx ? `<br>달러 값 옆 초록 글자는 환율 <b>1달러 = ${Math.round(fx.krw).toLocaleString('ko-KR')}원</b>(${C.shortDate(fx.asOf, Date.now())} 기준 · <a data-act="link" data-url="https://www.exchangerate-api.com">Rates By Exchange Rate API</a>)으로 바꾼 값이라, 실제 결제 금액은 세금 · 카드 수수료에 따라 달라요.` : ''} 할인 행사 값은 넣지 않았어요.</div>`;
+    // 지금 구독 중인 요금제: 컴퓨터의 심플이 각 서비스 화면에서 읽은 것만 표시한다(추측하지 않음)
+    const mine = (g, r) => { const s = state.services.find((x) => x.id === g.id); return !!(s && s.plan && s.plan.name === r.plan); };
+    const subs = [];
+    let sum = 0, approx = false;
+    for (const g of P.groups) for (const r of g.rows) {
+      if (!mine(g, r)) continue;
+      const s = state.services.find((x) => x.id === g.id);
+      let i = r.times && s.plan.times ? r.times.indexOf(s.plan.times) : 0;
+      if (i < 0) i = 0;
+      let w = null, label;
+      if (r.krw) { w = r.krw[i]; label = '월 ' + w.toLocaleString('ko-KR') + '원'; }
+      else if (r.usd) { label = '월 ' + r.usd[i] + '달러'; if (fx) { w = Math.round(r.usd[i] * fx.krw / 100) * 100; label += ' · 약 ' + w.toLocaleString('ko-KR') + '원'; approx = true; } }
+      if (w != null) sum += w;
+      subs.push(`<div class="pr"><b>${esc((g.name.split(' (')[0] + ' ' + r.plan).replace('AI AI', 'AI'))}</b><span>${label}</span></div>`);
+    }
+    if (subs.length) h += `<div class="card glass my"><div class="top"><b>내가 구독 중인 것</b>${sum ? `<span class="tot">한 달 ${approx ? '약 ' : ''}${sum.toLocaleString('ko-KR')}원</span>` : ''}</div>${subs.join('')}<div class="pr"><i>심플이 각 서비스 화면에서 읽은 요금제예요. 세금과 할인은 빠져 있어서 실제 결제 금액과 다를 수 있어요.</i></div></div>`;
     for (const g of P.groups) {
       h += `<div class="card glass"><div class="top">${ico(g)}<b>${esc(g.name)}</b><button class="go" data-act="link" data-url="${esc(g.url)}">공식 가격표 ↗</button></div>`;
-      h += g.rows.map((r) => `<div class="pr"><b>${esc(r.plan)}</b><span>${esc(r.price)}${won(r) ? ` <u class="won">${won(r)}</u>` : ''}${r.q ? ' <span class="q">확인 필요</span>' : ''}</span>${r.memo ? `<i>${esc(r.memo)}</i>` : ''}</div>`).join('');
+      h += g.rows.map((r) => `<div class="pr${mine(g, r) ? ' on' : ''}"><b>${esc(r.plan)}${mine(g, r) ? ' <u class="sub">구독 중</u>' : ''}</b><span>${esc(r.price)}${won(r) ? ` <u class="won">${won(r)}</u>` : ''}${r.q ? ' <span class="q">확인 필요</span>' : ''}</span>${r.memo ? `<i>${esc(r.memo)}</i>` : ''}</div>`).join('');
       h += '</div>';
     }
     return h;

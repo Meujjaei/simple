@@ -117,3 +117,8 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 /* 뉴스 묶음 제목 · 공식 표시 */
 .sec{font-size:13px;font-weight:700;color:#33475a;padding:10px 4px 6px}
 .news .off{display:inline-block;margin-right:6px;padding:1px 6px;border-radius:6px;background:#1d9e7522;color:#0f7a58;font-size:11px;font-weight:700}
+
+/* 가격표: 내가 구독 중인 것 */
+.sub{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:6px;background:#5b5bd622;color:#4338ca;font-size:11px;font-weight:700;text-decoration:none}
+.card.my .tot{margin-left:auto;font-size:13px;font-weight:700;color:#0f7a58}
+.card.my .pr{grid-template-columns:128px 1fr}.card.my .pr i{grid-column:1/-1}
