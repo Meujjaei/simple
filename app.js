@@ -98,6 +98,66 @@
     return h + '</div></div>';
   }
 
+  // 요금제 한 달 값(원). 표에 있는 값만 쓴다. approx = 달러를 환율로 바꾼 값
+  function planWon(id, plan, times) {
+    const fx = state.fx && state.fx.krw > 0 ? state.fx : null;
+    const g = P.groups.find((x) => x.id === id), rows = g ? g.rows : [];
+    const k = rows.findIndex((r) => r.plan === plan);
+    if (k < 0) return null;
+    const one = (r, t) => { let i = r.times && t ? r.times.indexOf(t) : 0; if (i < 0) i = 0; return r.krw ? { won: r.krw[i], approx: false } : r.usd && fx ? { won: Math.round(r.usd[i] * fx.krw / 100) * 100, approx: true } : null; };
+    const me = one(rows[k], times);
+    if (!me) return null;
+    const lower = k > 0 ? one(rows[k - 1], null) : null;
+    return Object.assign(me, { group: g.name.split(' (')[0], lower: lower ? { plan: rows[k - 1].plan, won: lower.won } : null, upper: rows[k + 1] ? rows[k + 1].plan : null });
+  }
+  const wonText = (w) => (Math.round(w / 100) * 100).toLocaleString('ko-KR') + '원';
+  const md = (iso) => { const d = new Date(iso); return d.getMonth() + 1 + '/' + d.getDate(); };
+
+  // 리포트: 못 쓰고 지나간 것 · 지금 주기 · 요금제 추천. 기록이 없으면 없다고 말한다(지어내지 않음)
+  function report(now) {
+    const hist = state.history || [];
+    const n0 = new Date(now), month = hist.filter((x) => { const d = new Date(x.end); return d.getFullYear() === n0.getFullYear() && d.getMonth() === n0.getMonth(); });
+    let h = `<div class="hint">주기가 끝날 때마다 얼마를 남기고 초기화됐는지 기록해요. 돈으로 바꾼 값은 구독료를 기간과 남긴 비율로 나눈 <b>어림</b>이에요. 여러 서비스가 묶인 요금제(Google AI)는 실제보다 크게 나올 수 있어요.</div>`;
+    // 1) 이번 달 못 쓰고 지나간 것
+    let sum = 0;
+    const rows = month.slice().reverse().map((x) => {
+      const s = { unit: x.unit };
+      let right = C.fmt(s, x.left) + ' 남김', sub = '';
+      if (x.total > 0) {
+        const un = Math.min(1, Math.max(0, x.left / x.total));
+        if (x.unit !== '%') right += ` (${Math.round(un * 100)}%)`;
+        const pw = x.plan && x.days ? planWon(x.id, x.plan, x.times) : null;
+        if (pw) { const w = pw.won * (x.days / 30.4) * un; if (w >= 100) { sum += w; sub = `구독료로 어림 약 ${wonText(w)}어치`; } }
+      }
+      return `<div class="pr"><b>${md(x.end)} ${esc(x.name)}</b><span>${right}${x.rough ? ' <span class="q">어림</span>' : ''}</span>${sub ? `<i>${sub}</i>` : ''}</div>`;
+    });
+    h += `<div class="card glass my"><div class="top"><b>${n0.getMonth() + 1}월에 못 쓰고 지나간 것</b>${sum ? `<span class="tot">어림 약 ${wonText(sum)}</span>` : ''}</div>`
+      + (rows.length ? rows.join('') : `<div class="pr"><i>아직 끝난 주기의 기록이 없어요. 심플이 켜져 있는 동안 주기가 끝날 때마다 여기에 쌓여요.</i></div>`) + '</div>';
+    // 2) 지금 주기
+    const live = state.services.filter((s) => s.remaining != null && s.resetAt && C.remFrac(s) != null && C.timeLeftFrac(s, now) != null);
+    if (live.length) {
+      h += `<div class="card glass my"><div class="top"><b>지금 주기</b></div>` + live.map((s) => {
+        const used = Math.round((1 - C.remFrac(s)) * 100), time = Math.round((1 - C.timeLeftFrac(s, now)) * 100), lo = C.leftover(s, now);
+        return `<div class="pr"><b>${esc(s.name)}</b><span>${used}% 씀 · 시간은 ${time}% 지남</span>${lo != null ? `<i>이 속도면 약 ${C.fmt(s, lo)}이 사라질 것 같아요(예상)</i>` : ''}</div>`;
+      }).join('') + '</div>';
+    }
+    // 3) 요금제 추천
+    const subs = state.services.filter((s) => s.plan && s.plan.name);
+    if (subs.length) {
+      h += `<div class="card glass my"><div class="top"><b>요금제가 나에게 맞나</b></div>` + subs.map((s) => {
+        const a = C.advice(hist, s.id), pw = planWon(s.id, s.plan.name, s.plan.times);
+        const pct = (a.used || []).map((u) => Math.round(u * 100) + '%').join(' · ');
+        let say;
+        if (a.need) say = `기록을 모으는 중이에요 (${a.n}/${a.need}번). 주기가 3번 끝나면 알려 드려요.`;
+        else if (a.kind === 'down') say = `최근 3번 모두 40%도 안 썼어요(${pct}). ${pw && pw.lower ? `${esc(pw.lower.plan)}(으)로 낮추면 한 달 약 ${wonText(pw.won - pw.lower.won)}을 아낄 수 있어요. ` : ''}낮춰도 되는지 살펴볼 만해요.`;
+        else if (a.kind === 'up') say = `최근 3번 중 2번 넘게 한도를 거의 다 썼어요(${pct}). ${pw && pw.upper ? `${esc(pw.upper)}(으)로 ` : ''}올리는 걸 살펴볼 만해요.`;
+        else say = `지금 요금제가 맞아 보여요(최근 3번 ${pct} 씀).`;
+        return `<div class="pr"><b>${esc((pw ? pw.group : s.name) + ' ' + s.plan.name).replace('AI AI', 'AI')}</b><span>${pw ? '월 ' + (pw.approx ? '약 ' : '') + wonText(pw.won) : ''}</span><i>${say}</i></div>`;
+      }).join('') + '</div>';
+    }
+    return h;
+  }
+
   function prices() {
     const fx = state.fx && state.fx.krw > 0 ? state.fx : null;
     const won = (r) => (fx && r.usd && r.usd.length ? '약 ' + r.usd.map((u) => (Math.round(u * fx.krw / 100) * 100).toLocaleString('ko-KR')).join(' · ') + '원' + (/부터/.test(r.price) ? '부터' : '') : '');
@@ -151,9 +211,10 @@
     if (tab === 'use' && state.unlinked && !state.services.length) html += `<div class="view"><div class="hint" style="padding:40px 12px;text-align:center;font-size:14px">아직 연결되지 않았어요.<br>컴퓨터의 심플이 알려 준 연결 주소로 한 번 열어 주세요.</div></div>`;
     else if (tab === 'use') html += alertLine(now) + `<div class="view ${first ? 'first' : ''}"><div class="grid">${order(state.services).map((s) => tile(s, now)).join('')}</div></div>`;
     else if (tab === 'price') html += `<div class="view">${prices()}</div>`;
+    else if (tab === 'report') html += `<div class="view">${report(now)}</div>`;
     else html += `<div class="view">${news(now)}</div>`;
     const tb = (id, label) => `<button class="${tab === id ? 'on' : ''}" data-act="tab" data-id="${id}">${label}</button>`;
-    html += `<div class="tabs glass">${tb('use', '사용량')}${tb('price', '가격표')}${tb('news', 'AI 뉴스')}</div>`;
+    html += `<div class="tabs glass">${tb('use', '사용량')}${tb('report', '리포트')}${tb('price', '가격표')}${tb('news', 'AI 뉴스')}</div>`;
     const s = openId && state.services.find((x) => x.id === openId);
     if (s) html += sheet(s, now);
     const view = root.querySelector('.view'), top = view ? view.scrollTop : 0;

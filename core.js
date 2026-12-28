@@ -52,6 +52,37 @@
     const left = s.remaining - (used / (now - a)) * (e - now);
     return left > s.total * 0.03 ? left : null;
   }
+  // ---------- 기록: 주기가 끝날 때마다 '얼마 남기고 초기화됐는지' 한 줄씩 쌓는다 ----------
+  // 방금 읽은 숫자(30분 안)만 쓴다. 초기화 시각이 12시간 넘게 뒤로 옮겨졌으면 앞 주기가 끝난 것으로 본다.
+  // rough = 마지막으로 읽은 때가 초기화 6시간보다 더 전(그 사이에 더 썼을 수 있어 '어림').
+  function track(state, now) {
+    if (!Array.isArray(state.history)) state.history = [];
+    for (const s of state.services) {
+      const a = ms(s.asOf), e = ms(s.resetAt);
+      if (s.remaining == null || e == null || a == null || now - a > 30 * 60000) continue;
+      const p0 = ms(s.periodStart);
+      const cur = { resetAt: s.resetAt, remaining: s.remaining, total: s.total == null ? null : s.total, asOf: s.asOf,
+        plan: s.plan ? s.plan.name : null, times: s.plan && s.plan.times ? s.plan.times : null,
+        days: s.periodDays || (p0 != null && e > p0 ? Math.round((e - p0) / DAY) : null) };
+      const prev = s.track;
+      if (prev && e - ms(prev.resetAt) > 12 * 3600000 && ms(prev.resetAt) <= now) {
+        state.history.push({ id: s.id, name: s.name, unit: s.unit, end: prev.resetAt, total: prev.total, left: prev.remaining,
+          plan: prev.plan, times: prev.times, days: prev.days, useItUp: !!s.useItUp, rough: ms(prev.resetAt) - ms(prev.asOf) > 6 * 3600000 });
+        if (state.history.length > 300) state.history = state.history.slice(-300);
+      }
+      s.track = cur;
+    }
+  }
+  // 요금제 추천: 끝난 주기 3번의 기록이 모여야 말한다(그 전에는 '모으는 중').
+  // 결과: { n, need:3 } 또는 { kind:'down'|'up'|'ok', used:[비율…] }
+  function advice(history, id) {
+    const h = (history || []).filter((x) => x.id === id && x.total > 0 && !x.rough).slice(-3);
+    if (h.length < 3) return { n: h.length, need: 3 };
+    const used = h.map((x) => 1 - clamp(x.left / x.total));
+    if (used.every((u) => u < 0.4)) return { kind: 'down', used };
+    if (used.filter((u) => u >= 0.95).length >= 2) return { kind: 'up', used };
+    return { kind: 'ok', used };
+  }
   function fmt(s, v) {
     if (s.unit === '%') return Math.round(v) + '%';
     const digits = v < 10 && v !== Math.round(v) ? 1 : 0;
@@ -120,5 +151,5 @@
         asOf: kst('2026-12-23T19:05:00'), note: '무료' },
     ].map((s) => Object.assign({}, base, s));
   }
-  return { remFrac, timeLeftFrac, behind, daysLeft, dday, perDay, leftover, fmt, isStale, summary, sorted, urgent, shortDate, seed, DAY };
+  return { remFrac, timeLeftFrac, behind, daysLeft, dday, perDay, leftover, track, advice, fmt, isStale, summary, sorted, urgent, shortDate, seed, DAY };
 });
